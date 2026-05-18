@@ -1,0 +1,11 @@
+yt-dlp>=2026.1
+torch>=2.2,<3
+torchaudio>=2.2,<3
+demucs>=4.0
+deepfilternet>=0.5
+faster-whisper>=1.0
+pyloudnorm>=0.1
+soundfile>=0.12
+numpy>=1.26,<3
+tqdm>=4.66
+requests>=2.32

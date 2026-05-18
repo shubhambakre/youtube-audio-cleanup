@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# OS
+.DS_Store
+
+# Secrets — never commit
+*.json
+*.key
+*credentials*
+*service-account*
+.elevenlabs_key
+
+# Media outputs / inputs — keep the repo lean
+*.mp4
+*.mp3
+*.m4a
+*.wav
+*.webm
+*.mkv
+*.opus
+*.flac
+
+# Transcripts
+*.srt
+*.txt.transcript
+
+# Pipeline caches
+workdir/
+chunks/
+stems/
+downloads/
+models/
+
+# Allow project text files explicitly (override the *.json ban for any future tooling)
+!requirements.txt
