@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>youtube-audio-cleanup · Documentation</title>
+<meta name="description" content="Clean noisy YouTube audio (hiss, hum, wind, low SNR) on Apple Silicon, producing a watchable MP4 plus a standalone cleaned MP3 and an optional Whisper transcript. Local-first.">
+<style>
+  :root{--bg:#0b0c10;--bg2:#12141a;--panel:#161922;--border:#242938;--border2:#323a4f;--text:#e8eaf0;--muted:#9aa3b5;--faint:#6b7382;--accent:#f0653f;--accent2:#a855f7;--accent-soft:#2c1410;--ink-on-accent:#fff;--ok:#34d399;--warn:#fbbf24;--danger:#f87171;--code-bg:#0e1017;--radius:12px;--grad:linear-gradient(135deg,var(--accent),var(--accent2))}
+  [data-theme="light"]{--bg:#fbfbfd;--bg2:#f3f4f8;--panel:#fff;--border:#e6e8ee;--border2:#d4d8e2;--text:#13151b;--muted:#5b6273;--faint:#8b909f;--accent:#ea580c;--accent2:#9333ea;--accent-soft:#fdeee7;--ok:#059669;--warn:#b45309;--danger:#dc2626;--code-bg:#f5f6fa}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;line-height:1.65;background:radial-gradient(900px 500px at 85% -8%,color-mix(in srgb,var(--accent) 10%,transparent),transparent),var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  code,pre,kbd{font-family:"SF Mono",ui-monospace,"Fira Code",Consolas,monospace}
+  .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:.5rem .8rem;border-radius:8px;z-index:100}.skip:focus{left:.5rem;top:.5rem}
+  .wrap{display:grid;grid-template-columns:260px 1fr;max-width:1180px;margin:0 auto}
+  @media(max-width:880px){.wrap{grid-template-columns:1fr}}
+  header.top{grid-column:1/-1;position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:1rem;padding:.7rem 1.4rem;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(160%) blur(12px);border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:.55rem;font-weight:750;letter-spacing:-.01em}
+  .brand .dot{width:22px;height:22px;border-radius:7px;background:var(--grad);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 55%,transparent)}
+  .brand small{color:var(--muted);font-weight:550;font-size:.72rem}
+  header.top .sp{flex:1}
+  header.top a.gh,.themebtn{border:1px solid var(--border2);background:var(--panel);color:var(--text);padding:.4rem .7rem;border-radius:9px;font-size:.84rem;font-weight:600;cursor:pointer}
+  nav.toc{position:sticky;top:57px;align-self:start;height:calc(100vh - 57px);overflow:auto;padding:1.4rem 1rem 3rem;border-right:1px solid var(--border)}
+  @media(max-width:880px){nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}}
+  nav.toc .grp{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:700;margin:1.1rem .6rem .4rem}
+  nav.toc a{display:block;color:var(--muted);font-size:.88rem;padding:.32rem .6rem;border-radius:7px}
+  nav.toc a:hover{color:var(--text);background:var(--bg2);text-decoration:none}
+  nav.toc a.active{color:var(--text);background:var(--accent-soft);font-weight:600}
+  main{padding:2rem 2.2rem 5rem;min-width:0}@media(max-width:880px){main{padding:1.5rem 1.2rem 4rem}}
+  section{scroll-margin-top:72px;margin-bottom:2.6rem}
+  h1{font-size:2rem;letter-spacing:-.03em;line-height:1.15;margin-bottom:.4rem}
+  h2{font-size:1.35rem;letter-spacing:-.02em;margin:0 0 .9rem;padding-top:.4rem}
+  h3{font-size:1.05rem;margin:1.4rem 0 .5rem}
+  p{margin:.6rem 0}.lead{font-size:1.1rem;color:var(--muted);max-width:64ch}
+  ul,ol{margin:.6rem 0 .6rem 1.2rem}li{margin:.3rem 0}
+  .muted{color:var(--muted)}
+  .badges{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+  .badge{font-size:.74rem;font-weight:650;padding:.25rem .6rem;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:.9rem 1rem;overflow:auto;font-size:.86rem;line-height:1.55;position:relative;margin:.7rem 0}
+  pre code{color:var(--text)}
+  :not(pre)>code{background:var(--bg2);border:1px solid var(--border);border-radius:5px;padding:.1rem .35rem;font-size:.85em;color:var(--accent)}
+  .copy{position:absolute;top:.45rem;right:.45rem;font-size:.7rem;padding:.2rem .5rem;border:1px solid var(--border2);background:var(--panel);color:var(--muted);border-radius:6px;cursor:pointer;opacity:0;transition:.15s}
+  pre:hover .copy{opacity:1}.copy:hover{color:var(--text)}
+  table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.88rem}
+  th,td{text-align:left;padding:.55rem .7rem;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--muted);font-weight:650;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}@media(max-width:680px){.grid2{grid-template-columns:1fr}}
+  .feat{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.1rem}
+  .feat h4{font-size:.98rem;margin-bottom:.25rem}.feat p{font-size:.86rem;color:var(--muted);margin:0}
+  .feat.good{border-color:color-mix(in srgb,var(--ok) 40%,transparent)}.feat.bad{border-color:color-mix(in srgb,var(--danger) 40%,transparent)}
+  .feat.good h4{color:var(--ok)}.feat.bad h4{color:var(--danger)}
+  .note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.7rem .9rem;border-radius:0 8px 8px 0;margin:.8rem 0;font-size:.9rem}
+  .note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.8rem 0;font-size:.84rem}
+  .flow .step{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem}.flow .arr{color:var(--faint)}
+  footer{grid-column:1/-1;border-top:1px solid var(--border);padding:1.6rem 1.4rem;color:var(--faint);font-size:.84rem;text-align:center}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">Skip to content</a>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="dot"></span> youtube-audio-cleanup <small>· Documentation</small></div>
+    <span class="sp"></span>
+    <a class="gh" href="https://github.com/shubhambakre/youtube-audio-cleanup" target="_blank" rel="noopener">GitHub ↗</a>
+    <button class="themebtn" id="theme" aria-label="Toggle color theme">◐</button>
+  </header>
+
+  <nav class="toc" aria-label="Table of contents">
+    <div class="grp">Introduction</div>
+    <a href="#overview">Overview</a>
+    <a href="#scope">What it fixes (and doesn't)</a>
+    <a href="#hardware">Hardware target</a>
+    <div class="grp">Get started</div>
+    <a href="#install">Install</a>
+    <a href="#usage">Usage</a>
+    <a href="#models">Models &amp; downloads</a>
+    <div class="grp">Reference</div>
+    <a href="#pipeline">Cleanup pipeline</a>
+    <a href="#outputs">Outputs</a>
+    <a href="#structure">Project structure</a>
+    <a href="#license">License</a>
+  </nav>
+
+  <main>
+    <section id="overview">
+      <h1>youtube-audio-cleanup</h1>
+      <p class="lead">Clean noisy YouTube audio — static, hiss, hum, wind, low SNR, voice buried under noise — on Apple Silicon, producing a watchable MP4 plus a standalone cleaned MP3, with an optional Whisper transcript.</p>
+      <div class="badges"><span class="badge">Python</span><span class="badge">PyTorch / MPS</span><span class="badge">Demucs</span><span class="badge">DeepFilterNet</span><span class="badge">faster-whisper</span></div>
+      <p><strong>Local-first:</strong> free models do the work. An optional paid API tier is available for the hardest cases.</p>
+    </section>
+
+    <section id="scope">
+      <h2>What it fixes (and what it doesn't)</h2>
+      <p>Honesty about scope is part of the design — this is not magic.</p>
+      <div class="grid2">
+        <div class="feat good"><h4>✓ Fixes well</h4><p>Broadband hiss, mains hum, HVAC rumble, wind buffeting, room tone; soft background music or chatter masking speech; inconsistent loudness (output normalised to broadcast spec).</p></div>
+        <div class="feat bad"><h4>✗ Does not fix</h4><p>Hard clipping (squared-off peaks are gone); fully masked speech (SNR below ~−6&nbsp;dB); unsupported languages (Demucs is English/European-leaning); audio that was never recorded.</p></div>
+      </div>
+      <div class="note">If a clip is unrecoverable, the output still sounds better than the input — but it won't match a clean studio recording. The cleanup stops at "make what's there clearer."</div>
+    </section>
+
+    <section id="hardware">
+      <h2>Hardware target</h2>
+      <p>Designed for a MacBook (Mac17,5), Apple A18 Pro, <strong>8&nbsp;GB unified memory</strong>, macOS 26.5, PyTorch with MPS.</p>
+      <p>The script streams chunks instead of loading whole audio tensors — peak RAM in <code>best</code> mode on a 10-minute video stays under ~3&nbsp;GB. On a Mac with more RAM it still works, but won't get faster than the MPS bottleneck of the active model.</p>
+    </section>
+
+    <section id="install">
+      <h2>Install</h2>
+      <pre><code># system
+brew install ffmpeg
+
+# Rust toolchain is needed to build `deepfilterlib` (no Py3.12 wheel yet):
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+source "$HOME/.cargo/env"
+
+# repo
+git clone https://github.com/shubhambakre/youtube-audio-cleanup.git
+cd youtube-audio-cleanup
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -U pip
+pip install -r requirements.txt</code></pre>
+    </section>
+
+    <section id="usage">
+      <h2>Usage</h2>
+      <pre><code>python clean_youtube.py URL_OR_PATH BASENAME [options]</code></pre>
+      <p>Pass a YouTube URL or a local file, plus a base name for the outputs. See <code>python clean_youtube.py --help</code> for the full, current option list (quality mode, transcript on/off, etc.).</p>
+      <div class="note warn">Only process audio you have the right to use. Respect YouTube's Terms of Service and the rights of content owners.</div>
+    </section>
+
+    <section id="models">
+      <h2>Models &amp; downloads</h2>
+      <p>The first run downloads model weights once, then caches them:</p>
+      <table>
+        <tr><th>Model</th><th>Role</th><th>Approx. size</th></tr>
+        <tr><td>Demucs <code>htdemucs_ft</code></td><td>Source separation (isolate the vocal stem)</td><td>~320&nbsp;MB</td></tr>
+        <tr><td>DeepFilterNet</td><td>Speech denoising</td><td>~50&nbsp;MB</td></tr>
+        <tr><td>faster-whisper <code>small</code></td><td>Optional transcript</td><td>~250&nbsp;MB</td></tr>
+      </table>
+    </section>
+
+    <section id="pipeline">
+      <h2>Cleanup pipeline</h2>
+      <div class="flow">
+        <span class="step">Download (yt-dlp)</span><span class="arr">→</span>
+        <span class="step">Separate stems (Demucs)</span><span class="arr">→</span>
+        <span class="step">Denoise speech (DeepFilterNet)</span><span class="arr">→</span>
+        <span class="step">Loudness normalise (pyloudnorm)</span><span class="arr">→</span>
+        <span class="step">Mux video + audio (ffmpeg)</span><span class="arr">→</span>
+        <span class="step">Transcript (faster-whisper, optional)</span>
+      </div>
+      <p class="muted">Chunked streaming keeps peak memory low so it runs comfortably in 8&nbsp;GB of unified memory.</p>
+    </section>
+
+    <section id="outputs">
+      <h2>Outputs</h2>
+      <ul>
+        <li><strong>MP4</strong> — the original video with the cleaned, normalised audio track.</li>
+        <li><strong>MP3</strong> — the standalone cleaned audio.</li>
+        <li><strong>Transcript</strong> — optional Whisper text output.</li>
+      </ul>
+    </section>
+
+    <section id="structure">
+      <h2>Project structure</h2>
+      <pre><code>youtube-audio-cleanup/
+├── clean_youtube.py    # the CLI pipeline (single module)
+├── requirements.txt    # yt-dlp, torch/torchaudio, demucs, deepfilternet, faster-whisper, …
+├── README.md · LICENSE
+└── .gitignore</code></pre>
+    </section>
+
+    <section id="license">
+      <h2>License</h2>
+      <p>See <code>LICENSE</code> in the repository.</p>
+    </section>
+  </main>
+
+  <footer>youtube-audio-cleanup · Documentation · <a href="https://github.com/shubhambakre/youtube-audio-cleanup" target="_blank" rel="noopener">github.com/shubhambakre/youtube-audio-cleanup</a></footer>
+</div>
+<script>
+  const root=document.documentElement,tb=document.getElementById("theme");
+  const saved=localStorage.getItem("ytdoc-theme");if(saved)root.dataset.theme=saved;
+  tb.onclick=()=>{const t=root.dataset.theme==="dark"?"light":"dark";root.dataset.theme=t;localStorage.setItem("ytdoc-theme",t);};
+  document.querySelectorAll("pre").forEach(pre=>{const b=document.createElement("button");b.className="copy";b.textContent="Copy";b.onclick=()=>{navigator.clipboard.writeText(pre.querySelector("code").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1200);};pre.appendChild(b);});
+  const links=[...document.querySelectorAll("nav.toc a")],map=new Map(links.map(a=>[a.getAttribute("href").slice(1),a]));
+  const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.remove("active"));map.get(e.target.id)?.classList.add("active");}});},{rootMargin:"-20% 0px -70% 0px"});
+  document.querySelectorAll("section[id]").forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>

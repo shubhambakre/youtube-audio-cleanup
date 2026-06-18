@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>youtube-audio-cleanup — Project Specification</title>
+<meta name="description" content="Living project specification for youtube-audio-cleanup: clean noisy YouTube audio on Apple Silicon into a watchable MP4 + cleaned MP3 with an optional transcript.">
+<style>
+  :root{--bg:#0b0c10;--bg2:#12141a;--panel:#161922;--border:#242938;--border2:#323a4f;--text:#e8eaf0;--muted:#9aa3b5;--faint:#6b7382;--accent:#f0653f;--accent2:#a855f7;--accent-soft:#2c1410;--goal:#34d399;--goal-bg:#0d2b22;--risk:#f87171;--risk-bg:#2a1416;--decision:#60a5fa;--decision-bg:#0f2030;--question:#fbbf24;--question-bg:#2a2008;--code-bg:#0e1017;--radius:12px}
+  [data-theme="light"]{--bg:#fbfbfd;--bg2:#f2f4f8;--panel:#fff;--border:#e6e8ee;--border2:#d3d8e2;--text:#13151b;--muted:#566072;--faint:#8b909f;--accent:#ea580c;--accent2:#9333ea;--accent-soft:#fdeee7;--goal:#059669;--goal-bg:#e9f8f2;--risk:#dc2626;--risk-bg:#fdecec;--decision:#2563eb;--decision-bg:#eaf1fe;--question:#b45309;--question-bg:#fdf4e3;--code-bg:#f4f5fa}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-size:15.5px;line-height:1.65;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  code,pre,kbd{font-family:"SF Mono",ui-monospace,"Fira Code",Consolas,monospace}
+  .skip{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:.5rem .8rem;border-radius:8px;z-index:100}.skip:focus{left:.5rem;top:.5rem}
+  .wrap{display:grid;grid-template-columns:280px 1fr;max-width:1240px;margin:0 auto}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  header.top{grid-column:1/-1;position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.7rem 1.4rem;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:saturate(160%) blur(12px);border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:.55rem;font-weight:750}
+  .brand .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .brand small{color:var(--muted);font-weight:550;font-size:.72rem}
+  header.top .sp{flex:1}
+  header.top button,header.top a.btn{border:1px solid var(--border2);background:var(--panel);color:var(--text);padding:.38rem .7rem;border-radius:9px;font-size:.82rem;font-weight:600;cursor:pointer}
+  nav.toc{position:sticky;top:57px;align-self:start;max-height:calc(100vh - 57px);overflow:auto;padding:1.2rem 1rem 3rem;border-right:1px solid var(--border)}
+  @media(max-width:900px){nav.toc{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--border)}}
+  nav.toc .lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:700;margin:0 .6rem .5rem}
+  nav.toc ol{list-style:none;counter-reset:s;margin:0}
+  nav.toc a{display:block;color:var(--muted);font-size:.85rem;padding:.3rem .6rem;border-radius:7px;counter-increment:s}
+  nav.toc a::before{content:counter(s) ". ";color:var(--faint)}
+  nav.toc a:hover{color:var(--text);background:var(--bg2);text-decoration:none}
+  nav.toc a.active{color:var(--text);background:var(--accent-soft);font-weight:600}
+  main{padding:2rem 2.4rem 6rem;min-width:0}@media(max-width:900px){main{padding:1.4rem 1.1rem 4rem}}
+  .meta{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 1.6rem}
+  .chip{font-size:.74rem;font-weight:600;padding:.25rem .6rem;border-radius:7px;background:var(--bg2);border:1px solid var(--border);color:var(--muted)}.chip b{color:var(--text)}
+  .chip.status{background:var(--goal-bg);border-color:color-mix(in srgb,var(--goal) 40%,transparent);color:var(--goal)}
+  section{scroll-margin-top:70px;margin-bottom:2.4rem;padding-top:.5rem}
+  h1{font-size:2rem;letter-spacing:-.03em;line-height:1.15}
+  h2{font-size:1.3rem;letter-spacing:-.02em;margin-bottom:.7rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:.6rem}
+  h2 .n{font-size:.85rem;color:var(--accent);font-weight:700}
+  h3{font-size:1.02rem;margin:1.3rem 0 .5rem}
+  p{margin:.55rem 0}.lead{font-size:1.08rem;color:var(--muted);max-width:70ch}
+  ul{margin:.5rem 0 .5rem 1.3rem}li{margin:.28rem 0}.muted{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.88rem}
+  th,td{text-align:left;padding:.5rem .7rem;border:1px solid var(--border);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-weight:650;font-size:.76rem;text-transform:uppercase;letter-spacing:.03em}
+  tr:nth-child(even) td{background:color-mix(in srgb,var(--bg2) 45%,transparent)}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem;overflow:auto;font-size:.84rem;line-height:1.55;position:relative;margin:.7rem 0}
+  :not(pre)>code{background:var(--bg2);border:1px solid var(--border);border-radius:5px;padding:.08rem .34rem;font-size:.85em;color:var(--accent)}
+  .copy{position:absolute;top:.4rem;right:.4rem;font-size:.68rem;padding:.18rem .5rem;border:1px solid var(--border2);background:var(--panel);color:var(--muted);border-radius:6px;cursor:pointer;opacity:0}
+  pre:hover .copy{opacity:1}
+  details{border:1px solid var(--border);border-radius:10px;margin:.6rem 0;background:var(--panel);overflow:hidden}
+  details>summary{cursor:pointer;padding:.65rem .9rem;font-weight:600;font-size:.92rem;list-style:none;display:flex;align-items:center;gap:.5rem}
+  details>summary::-webkit-details-marker{display:none}
+  details>summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+  details[open]>summary::before{transform:rotate(90deg)}
+  details>summary:hover{background:var(--bg2)}
+  details .dbody{padding:.2rem 1rem 1rem;border-top:1px solid var(--border)}
+  .cl{border:1px solid var(--border);border-left-width:4px;border-radius:0 10px 10px 0;padding:.7rem .95rem;margin:.7rem 0;font-size:.92rem}
+  .cl .h{font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:.4rem;margin-bottom:.25rem}
+  .cl.goal{border-left-color:var(--goal);background:var(--goal-bg)}.cl.goal .h{color:var(--goal)}
+  .cl.risk{border-left-color:var(--risk);background:var(--risk-bg)}.cl.risk .h{color:var(--risk)}
+  .cl.decision{border-left-color:var(--decision);background:var(--decision-bg)}.cl.decision .h{color:var(--decision)}
+  .cl.question{border-left-color:var(--question);background:var(--question-bg)}.cl.question .h{color:var(--question)}
+  .prompt{color:var(--faint);font-style:italic;font-size:.86rem}
+  .prompt::before{content:"✎ team: ";font-style:normal;font-weight:700;color:var(--question)}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.8rem 0;font-size:.84rem}
+  .flow .step{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem}.flow .arr{color:var(--faint)}
+  footer{grid-column:1/-1;border-top:1px solid var(--border);padding:1.6rem 1.4rem;color:var(--faint);font-size:.83rem;text-align:center}
+</style>
+</head>
+<body>
+<a class="skip" href="#s1">Skip to content</a>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="dot"></span> youtube-audio-cleanup <small>· Project Specification</small></div>
+    <span class="sp"></span>
+    <button id="expand">Expand all</button>
+    <a class="btn" href="https://github.com/shubhambakre/youtube-audio-cleanup" target="_blank" rel="noopener">GitHub ↗</a>
+    <button id="theme" aria-label="Toggle theme">◐</button>
+  </header>
+
+  <nav class="toc" aria-label="Table of contents">
+    <div class="lbl">Contents</div>
+    <ol>
+      <li><a href="#s1">Executive summary</a></li><li><a href="#s2">Problem statement</a></li>
+      <li><a href="#s3">Goals</a></li><li><a href="#s4">Non-goals</a></li>
+      <li><a href="#s5">Stakeholders</a></li><li><a href="#s6">Scope</a></li>
+      <li><a href="#s7">Functional requirements</a></li><li><a href="#s8">Non-functional requirements</a></li>
+      <li><a href="#s9">Architecture overview</a></li><li><a href="#s10">Data model &amp; interfaces</a></li>
+      <li><a href="#s11">Main workflows</a></li><li><a href="#s12">Deployment &amp; environments</a></li>
+      <li><a href="#s13">Testing &amp; validation</a></li><li><a href="#s14">Monitoring &amp; operations</a></li>
+      <li><a href="#s15">Risks &amp; assumptions</a></li><li><a href="#s16">Open questions</a></li>
+      <li><a href="#s17">Acceptance criteria</a></li><li><a href="#s18">Ownership &amp; changelog</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <h1>youtube-audio-cleanup</h1>
+    <p class="lead">Living specification for a local-first CLI that cleans noisy YouTube audio on Apple Silicon, producing a watchable MP4, a standalone cleaned MP3, and an optional Whisper transcript.</p>
+    <div class="meta">
+      <span class="chip status">Status: <b>Working tool</b></span>
+      <span class="chip">Version: <b>1.0</b></span><span class="chip">Updated: <b>2026-06-11</b></span>
+      <span class="chip">Owner: <b>@shubhambakre</b></span><span class="chip">Target: <b>Apple Silicon / MPS</b></span>
+    </div>
+
+    <section id="s1"><h2><span class="n">01</span> Executive summary</h2>
+      <p>A Python CLI that improves intelligibility of noisy speech audio (hiss, hum, wind, low SNR, voice buried under noise) using free local models — yt-dlp for fetch, Demucs for source separation, DeepFilterNet for denoising, pyloudnorm for broadcast-spec loudness, and faster-whisper for an optional transcript. It is tuned to run within 8&nbsp;GB of unified memory by streaming chunks. An optional paid API tier handles the hardest cases.</p>
+      <div class="cl decision"><div class="h">◆ Decision</div>Local-first with chunked streaming, prioritizing privacy and zero cost on a memory-constrained Mac over maximum throughput.</div>
+    </section>
+
+    <section id="s2"><h2><span class="n">02</span> Problem statement</h2>
+      <p>Recorded talks, interviews, and field audio are frequently unwatchable due to noise, hum, and inconsistent loudness. General "AI enhancers" overpromise and either hallucinate or fail silently on memory-limited hardware.</p>
+      <div class="cl risk"><div class="h">▲ Honest boundary</div>Some degradation is unrecoverable (hard clipping, fully masked speech). The tool must improve clarity without pretending to restore information that was never recorded.</div>
+    </section>
+
+    <section id="s3"><h2><span class="n">03</span> Goals</h2>
+      <div class="cl goal"><div class="h">● G1 — Clearer speech</div>Remove hiss/hum/rumble/wind and unmask speech where physically possible.</div>
+      <div class="cl goal"><div class="h">● G2 — Consistent loudness</div>Normalize output to broadcast spec across a whole video.</div>
+      <div class="cl goal"><div class="h">● G3 — Local &amp; free</div>Run on 8&nbsp;GB Apple Silicon with no API cost by default.</div>
+      <div class="cl goal"><div class="h">● G4 — Useful outputs</div>Watchable MP4 + standalone MP3 + optional transcript.</div>
+    </section>
+
+    <section id="s4"><h2><span class="n">04</span> Non-goals</h2>
+      <ul>
+        <li>Not a clipping/peak restorer; cannot recover squared-off waveforms.</li>
+        <li>Not a transcription product (Whisper transcript is a convenience, not the focus).</li>
+        <li>Not a music mastering tool; speech intelligibility is the target.</li>
+        <li>Not a way to bypass content rights — users must have the right to process the audio.</li>
+      </ul>
+    </section>
+
+    <section id="s5"><h2><span class="n">05</span> Stakeholders</h2>
+      <table><tr><th>Stakeholder</th><th>Interest</th></tr>
+        <tr><td>Creator/editor (user)</td><td>Make rough audio watchable, locally and free</td></tr>
+        <tr><td>Maintainer (@shubhambakre)</td><td>Reliable pipeline within 8&nbsp;GB RAM</td></tr>
+        <tr><td>Model providers (Demucs, DeepFilterNet, Whisper)</td><td>Upstream dependencies &amp; licenses</td></tr>
+      </table>
+    </section>
+
+    <section id="s6"><h2><span class="n">06</span> Scope</h2>
+      <table><tr><th>In scope</th><th>Out of scope</th></tr>
+        <tr><td>Fetch, separate, denoise, normalize, mux, transcribe</td><td>Real-time/streaming cleanup</td></tr>
+        <tr><td>Apple Silicon (MPS) optimization, chunked streaming</td><td>Windows/NVIDIA-specific tuning</td></tr>
+        <tr><td>Local file or YouTube URL input</td><td>Bulk/批 queue management UI</td></tr>
+      </table>
+    </section>
+
+    <section id="s7"><h2><span class="n">07</span> Functional requirements</h2>
+      <table><tr><th>ID</th><th>Requirement</th><th>Priority</th></tr>
+        <tr><td>FR-1</td><td>Accept a YouTube URL or local media path + an output basename.</td><td>Must</td></tr>
+        <tr><td>FR-2</td><td>Download/extract audio (yt-dlp) and video for muxing.</td><td>Must</td></tr>
+        <tr><td>FR-3</td><td>Isolate the vocal stem (Demucs <code>htdemucs_ft</code>).</td><td>Must</td></tr>
+        <tr><td>FR-4</td><td>Denoise speech (DeepFilterNet).</td><td>Must</td></tr>
+        <tr><td>FR-5</td><td>Normalize loudness to broadcast spec (pyloudnorm).</td><td>Must</td></tr>
+        <tr><td>FR-6</td><td>Output MP4 (cleaned track) + standalone MP3.</td><td>Must</td></tr>
+        <tr><td>FR-7</td><td>Optional Whisper transcript (faster-whisper).</td><td>Should</td></tr>
+        <tr><td>FR-8</td><td>Quality modes trading speed vs. fidelity.</td><td>Could</td></tr>
+      </table>
+    </section>
+
+    <section id="s8"><h2><span class="n">08</span> Non-functional requirements</h2>
+      <table><tr><th>ID</th><th>Category</th><th>Requirement</th></tr>
+        <tr><td>NFR-1</td><td>Memory</td><td>Peak RAM &lt; ~3&nbsp;GB in <code>best</code> mode on a 10-min clip (chunked streaming).</td></tr>
+        <tr><td>NFR-2</td><td>Privacy</td><td>Local-first; no upload by default.</td></tr>
+        <tr><td>NFR-3</td><td>Hardware</td><td>Apple Silicon + PyTorch MPS; degrade gracefully on more RAM.</td></tr>
+        <tr><td>NFR-4</td><td>Honesty</td><td>Document what it cannot fix; never claim studio-quality restoration.</td></tr>
+        <tr><td>NFR-5</td><td>Reproducibility</td><td>Pinned model weights; deterministic given the same inputs/flags.</td></tr>
+      </table>
+    </section>
+
+    <section id="s9"><h2><span class="n">09</span> Architecture overview</h2>
+      <p>A single module (<code>clean_youtube.py</code>) chaining model stages with chunked audio streaming to bound memory.</p>
+      <div class="flow"><span class="step">yt-dlp</span><span class="arr">→</span><span class="step">Demucs (separate)</span><span class="arr">→</span><span class="step">DeepFilterNet (denoise)</span><span class="arr">→</span><span class="step">pyloudnorm</span><span class="arr">→</span><span class="step">ffmpeg mux</span><span class="arr">→</span><span class="step">faster-whisper (opt.)</span></div>
+    </section>
+
+    <section id="s10"><h2><span class="n">10</span> Data model &amp; interfaces</h2>
+      <details open><summary>CLI interface</summary><div class="dbody"><pre><code>python clean_youtube.py URL_OR_PATH BASENAME [options]
+# see --help for quality mode, transcript on/off, etc.</code></pre></div></details>
+      <details><summary>Model dependencies (downloaded once, cached)</summary><div class="dbody">
+        <table><tr><th>Model</th><th>Role</th><th>~Size</th></tr>
+          <tr><td>Demucs htdemucs_ft</td><td>Source separation</td><td>320 MB</td></tr>
+          <tr><td>DeepFilterNet</td><td>Speech denoise</td><td>50 MB</td></tr>
+          <tr><td>faster-whisper small</td><td>Transcript</td><td>250 MB</td></tr></table></div></details>
+      <p class="prompt">Enumerate every CLI flag and its default once the interface stabilizes.</p>
+    </section>
+
+    <section id="s11"><h2><span class="n">11</span> Main workflows</h2>
+      <details open><summary>W1 — Clean a noisy video</summary><div class="dbody"><p>Pass URL/path + basename → pipeline runs → get MP4 + MP3 (+ transcript). Chunked streaming keeps RAM low.</p></div></details>
+      <details><summary>W2 — Transcript only / quality trade-off</summary><div class="dbody"><p>Toggle transcript; pick a quality mode to trade runtime against fidelity on the MPS bottleneck.</p></div></details>
+    </section>
+
+    <section id="s12"><h2><span class="n">12</span> Deployment &amp; environments</h2>
+      <p>Local CLI; no server.</p>
+      <table><tr><th>Step</th><th>Setup</th></tr>
+        <tr><td>System</td><td><code>brew install ffmpeg</code>; Rust toolchain (to build <code>deepfilterlib</code>)</td></tr>
+        <tr><td>Python</td><td><code>python3 -m venv .venv</code> · <code>pip install -r requirements.txt</code></td></tr>
+        <tr><td>First run</td><td>Downloads Demucs/DeepFilterNet/Whisper weights (~620 MB total)</td></tr>
+      </table>
+    </section>
+
+    <section id="s13"><h2><span class="n">13</span> Testing &amp; validation</h2>
+      <p>Validation is perceptual + objective: A/B listening on known-noisy clips, plus checking output loudness hits the target spec and RAM stays under budget.</p>
+      <div class="cl question"><div class="h">? Gap</div>No automated regression suite for audio quality.</div>
+      <p class="prompt">Add a small fixture set with target LUFS assertions and a peak-RAM smoke check.</p>
+    </section>
+
+    <section id="s14"><h2><span class="n">14</span> Monitoring &amp; operations</h2>
+      <ul><li>Progress bars per stage.</li><li>Peak-memory awareness (chunk sizing).</li><li>Clear logs when a stage falls back or skips.</li></ul>
+      <p class="prompt">Define behavior when a model OOMs (auto-reduce chunk size? abort with guidance?).</p>
+    </section>
+
+    <section id="s15"><h2><span class="n">15</span> Risks &amp; assumptions</h2>
+      <div class="cl risk"><div class="h">▲ R1 — Over-promise</div>Users expect studio restoration. <em>Mitigation:</em> explicit "what it can't fix" in docs/UX.</div>
+      <div class="cl risk"><div class="h">▲ R2 — Memory limits</div>Long videos risk OOM on 8&nbsp;GB. <em>Mitigation:</em> chunked streaming; document limits.</div>
+      <div class="cl risk"><div class="h">▲ R3 — Rights/ToS</div>Processing others' content. <em>Mitigation:</em> usage notice; user responsibility.</div>
+      <p><strong>Assumptions:</strong> Apple Silicon with MPS; ffmpeg + Rust available; primarily English/European speech.</p>
+    </section>
+
+    <section id="s16"><h2><span class="n">16</span> Open questions</h2>
+      <div class="cl question"><div class="h">? Q1</div>Auto-tune chunk size to available RAM at runtime?</div>
+      <div class="cl question"><div class="h">? Q2</div>Define the optional paid API tier's exact trigger and provider.</div>
+      <div class="cl question"><div class="h">? Q3</div>Batch mode for multiple URLs?</div>
+    </section>
+
+    <section id="s17"><h2><span class="n">17</span> Acceptance criteria</h2>
+      <table><tr><th>#</th><th>Criterion</th><th>Status</th></tr>
+        <tr><td>AC-1</td><td>Noisy input → audibly clearer MP4 + MP3.</td><td>✅ Met</td></tr>
+        <tr><td>AC-2</td><td>Output normalized to broadcast loudness spec.</td><td>✅ Met</td></tr>
+        <tr><td>AC-3</td><td>Runs within ~3&nbsp;GB RAM on a 10-min clip.</td><td>✅ Met</td></tr>
+        <tr><td>AC-4</td><td>Automated audio-quality regression tests.</td><td>⏳ Planned</td></tr>
+      </table>
+    </section>
+
+    <section id="s18"><h2><span class="n">18</span> Ownership &amp; changelog</h2>
+      <p><strong>Owner:</strong> @shubhambakre &nbsp;·&nbsp; <strong>Reviewers:</strong> <span class="prompt">add reviewers</span></p>
+      <table><tr><th>Date</th><th>Version</th><th>Change</th></tr>
+        <tr><td>2026-06-11</td><td>1.0</td><td>Initial living specification.</td></tr>
+      </table>
+    </section>
+  </main>
+  <footer>youtube-audio-cleanup · Project Specification · <a href="https://github.com/shubhambakre/youtube-audio-cleanup" target="_blank" rel="noopener">github.com/shubhambakre/youtube-audio-cleanup</a></footer>
+</div>
+<script>
+  const root=document.documentElement,tb=document.getElementById("theme");
+  const saved=localStorage.getItem("spec-theme");if(saved)root.dataset.theme=saved;
+  tb.onclick=()=>{const t=root.dataset.theme==="dark"?"light":"dark";root.dataset.theme=t;localStorage.setItem("spec-theme",t);};
+  let allOpen=false;const eb=document.getElementById("expand");
+  eb.onclick=()=>{allOpen=!allOpen;document.querySelectorAll("details").forEach(d=>d.open=allOpen);eb.textContent=allOpen?"Collapse all":"Expand all";};
+  document.querySelectorAll("pre").forEach(pre=>{const b=document.createElement("button");b.className="copy";b.textContent="Copy";b.onclick=()=>{navigator.clipboard.writeText(pre.querySelector("code").innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1200);};pre.appendChild(b);});
+  const links=[...document.querySelectorAll("nav.toc a")],map=new Map(links.map(a=>[a.getAttribute("href").slice(1),a]));
+  const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.remove("active"));map.get(e.target.id)?.classList.add("active");}});},{rootMargin:"-15% 0px -75% 0px"});
+  document.querySelectorAll("main section[id]").forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>
